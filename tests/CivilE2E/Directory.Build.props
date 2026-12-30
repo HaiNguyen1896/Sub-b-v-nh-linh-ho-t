@@ -1,0 +1,3 @@
+<Project>
+  <PropertyGroup><BaseIntermediateOutputPath>..\..\out\obj\e2e\</BaseIntermediateOutputPath></PropertyGroup>
+</Project>

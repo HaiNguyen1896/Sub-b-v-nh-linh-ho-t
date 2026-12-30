@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Xuất ảnh minh họa cho tài liệu: dotnet run, tham số là thư mục đích (mặc định docs) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\Core\*.cs" LinkBase="Core" />
+    <Compile Include="..\..\src\UI\WedgeDiagram.cs;..\..\src\UI\SectionDiagram.cs;..\..\src\UI\DiagramKit.cs;..\..\src\UI\ParamWindow.cs" LinkBase="UI" />
+  </ItemGroup>
+</Project>

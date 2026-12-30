@@ -1,0 +1,24 @@
+﻿BÙ VÊNH + CẠP MỞ RỘNG CHO CIVIL 3D 2025 / 2026
+
+CÀI ĐẶT
+1. Giải nén toàn bộ file zip ra một thư mục.
+2. Đóng Civil 3D.
+3. Bấm đúp Cai-dat.bat, chọn Yes khi Windows hỏi quyền quản trị.
+   Không có quyền quản trị: mở Command Prompt tại thư mục này, chạy  Cai-dat.bat -ChiToi
+4. Mở Civil 3D, tạo Assembly, gõ BVM_CHEN.
+   Nếu Civil 3D hỏi có nạp BuVenhMoRong.dll không, chọn Always Load.
+
+LỆNH
+  BVM_CHEN      Chèn subassembly vào Assembly
+  BVM_CAUHINH   Sửa thông số subassembly (có hình mặt cắt vẽ theo số nhập)
+  BVM_PALETTE   Thêm palette riêng vào Tool Palettes
+
+Khi tạo corridor phải gán target EG_Surface (bề mặt đường cũ + địa hình).
+
+GỬI BẢN VẼ CHO MÁY KHÁC
+Bản vẽ ghi đường dẫn tới DLL. Các máy nên cùng cài kiểu mặc định (cho mọi người dùng)
+để đường dẫn giống nhau. Máy chưa cài plugin vẫn xem được corridor nhưng không rebuild đúng được.
+Kiểu -ChiToi có đường dẫn riêng theo từng người dùng, chỉ nên dùng khi không trao đổi bản vẽ.
+
+CẬP NHẬT: chạy Cai-dat.bat của bản mới, bản cũ được thay thế.
+GỠ:       đóng Civil 3D, bấm đúp Go-cai-dat.bat.

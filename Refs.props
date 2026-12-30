@@ -1,0 +1,76 @@
+<Project>
+  <!-- Mặc định build .NET 8, AutoCAD API 2025 (NuGet): một DLL chạy trên Civil 3D 2025/2026, cả bản .NET 8 lẫn bản đã cập nhật .NET 10.
+       Thư viện Civil (AecBaseMgd, AeccDbMgd) tự dò theo thứ tự ưu tiên:
+         1. Civil 3D 2025 Object Enabler     2. Civil 3D 2025 đã cài (AutoCAD 2025\ACA, \C3D)
+         3. Civil 3D 2026 Object Enabler     4. Civil 3D 2026 đã cài (AutoCAD 2026\ACA, \C3D)
+       Ưu tiên 2025 vì DLL build theo 2025 chạy được cả trên 2026; build theo 2026 thì không nạp được trên 2025.
+       Chỉ định thẳng một bản đã cài (lấy cả acdbmgd/acmgd/accoremgd từ đó):
+         -p:CivilRoot="...\AutoCAD 2026" -p:Tfm=net10.0-windows
+       Hoặc chỉ định thư mục chứa thư viện Civil:  -p:AecRef="..." -p:AeccRef="..." -->
+  <PropertyGroup>
+    <Tfm Condition="'$(Tfm)'==''">net8.0-windows</Tfm>
+    <MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
+    <_AdskDir>$(ProgramW6432)</_AdskDir>
+    <_AdskDir Condition="'$(_AdskDir)'==''">$(ProgramFiles)</_AdskDir>
+    <_AdskDir>$(_AdskDir)\Autodesk</_AdskDir>
+  </PropertyGroup>
+
+  <!-- CivilRoot chỉ định thẳng -->
+  <PropertyGroup Condition="'$(CivilRoot)'!=''">
+    <AecRef>$(CivilRoot)\ACA</AecRef>
+    <AeccRef>$(CivilRoot)\C3D</AeccRef>
+    <CivilRefSource>$(CivilRoot)</CivilRefSource>
+  </PropertyGroup>
+
+  <!-- Tự dò: mỗi bước chỉ chạy khi các bước trước chưa tìm thấy -->
+  <PropertyGroup Condition="'$(AecRef)'=='' And Exists('$(_AdskDir)\Civil 3D 2025 Object Enabler\AeccDbMgd.dll')">
+    <AecRef>$(_AdskDir)\Civil 3D 2025 Object Enabler</AecRef>
+    <AeccRef>$(AecRef)</AeccRef>
+    <CivilRefSource>Civil 3D 2025 Object Enabler</CivilRefSource>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(AecRef)'=='' And Exists('$(_AdskDir)\AutoCAD 2025\C3D\AeccDbMgd.dll')">
+    <AecRef>$(_AdskDir)\AutoCAD 2025\ACA</AecRef>
+    <AeccRef>$(_AdskDir)\AutoCAD 2025\C3D</AeccRef>
+    <CivilRefSource>Civil 3D 2025 (bản cài)</CivilRefSource>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(AecRef)'=='' And Exists('$(_AdskDir)\Civil 3D 2026 Object Enabler\AeccDbMgd.dll')">
+    <AecRef>$(_AdskDir)\Civil 3D 2026 Object Enabler</AecRef>
+    <AeccRef>$(AecRef)</AeccRef>
+    <CivilRefSource>Civil 3D 2026 Object Enabler</CivilRefSource>
+    <CivilRefIs2026>true</CivilRefIs2026>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(AecRef)'=='' And Exists('$(_AdskDir)\AutoCAD 2026\C3D\AeccDbMgd.dll')">
+    <AecRef>$(_AdskDir)\AutoCAD 2026\ACA</AecRef>
+    <AeccRef>$(_AdskDir)\AutoCAD 2026\C3D</AeccRef>
+    <CivilRefSource>Civil 3D 2026 (bản cài)</CivilRefSource>
+    <CivilRefIs2026>true</CivilRefIs2026>
+  </PropertyGroup>
+  <!-- Chỉ truyền AecRef mà không có AeccRef -->
+  <PropertyGroup Condition="'$(AeccRef)'==''">
+    <AeccRef>$(AecRef)</AeccRef>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(CivilRefSource)'==''">
+    <CivilRefSource>$(AeccRef)</CivilRefSource>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(CivilRoot)'==''">
+    <PackageReference Include="AutoCAD.NET" Version="25.0.1" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(CivilRoot)'!=''">
+    <Reference Include="acdbmgd"><HintPath>$(CivilRoot)\acdbmgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="acmgd"><HintPath>$(CivilRoot)\acmgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="accoremgd"><HintPath>$(CivilRoot)\accoremgd.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="AecBaseMgd"><HintPath>$(AecRef)\AecBaseMgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="AeccDbMgd"><HintPath>$(AeccRef)\AeccDbMgd.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <Target Name="BvmCheckCivilRefs" BeforeTargets="ResolveAssemblyReferences;CoreCompile">
+    <Error Condition="'$(AecRef)'=='' Or !Exists('$(AeccRef)\AeccDbMgd.dll') Or !Exists('$(AecRef)\AecBaseMgd.dll')"
+           Text="Không tìm thấy thư viện Civil 3D (AecBaseMgd.dll / AeccDbMgd.dll). Cài Civil 3D 2025 hoặc 2026 (hay Object Enabler tương ứng), hoặc truyền -p:CivilRoot=&quot;...\AutoCAD 2026&quot;." />
+    <Message Importance="high" Text="Thư viện Civil 3D: $(CivilRefSource)" />
+    <Message Importance="high" Condition="'$(CivilRefIs2026)'=='true'"
+             Text="Lưu ý: build theo Civil 3D 2026 (không tìm thấy bản 2025) - DLL này có thể không nạp được trên Civil 3D 2025." />
+  </Target>
+</Project>

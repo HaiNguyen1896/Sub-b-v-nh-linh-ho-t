@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ApplicationPackage SchemaVersion="1.0" AppVersion="1.0.0" Name="BuVenhMoRong" Description="Bù vênh đường cũ + cạp mở rộng cho Civil 3D"
+  ProductCode="{7C2B5A64-0E1D-4C3A-9D57-2F8B6A91C4D3}" UpgradeCode="{A93E0F18-5B7C-4D26-8E4A-61D0C7B2F359}">
+  <CompanyDetails Name="BuVenhMoRong"/>
+  <Components>
+    <RuntimeRequirements OS="Win64" Platform="Civil3D" SeriesMin="R25.0" SeriesMax="R25.1"/>
+    <ComponentEntry AppName="BuVenhMoRong" ModuleName="./Contents/BuVenhMoRong.dll" AppType=".Net" LoadOnCommandInvocation="True">
+      <Commands GroupName="BVM">
+        <Command Global="BVM_CHEN" Local="BVM_CHEN"/>
+        <Command Global="BVM_CAUHINH" Local="BVM_CAUHINH"/>
+        <Command Global="BVM_PALETTE" Local="BVM_PALETTE"/>
+      </Commands>
+    </ComponentEntry>
+  </Components>
+</ApplicationPackage>

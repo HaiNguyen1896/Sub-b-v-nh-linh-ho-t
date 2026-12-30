@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\..\Refs.props" />
+  <PropertyGroup>
+    <TargetFramework>$(Tfm)</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget><UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion><Nullable>disable</Nullable>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>..\..\out\e2e\</OutputPath>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <!-- thư mục chứa BuVenhMoRong.dll; đổi khi out\bin đang bị AutoCAD khóa -->
+    <BvmBin Condition="'$(BvmBin)'==''">..\..\out\bin\</BvmBin>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="BuVenhMoRong"><HintPath>$(BvmBin)BuVenhMoRong.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

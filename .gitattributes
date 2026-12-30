@@ -1,0 +1,2 @@
+# Giữ nguyên byte (LF, BOM, CRLF của HUONG-DAN.txt), không chuyển đổi xuống dòng
+* -text
