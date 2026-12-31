@@ -1,6 +1,6 @@
 # Tiến độ BuVenhMoRong
 
-Cập nhật: 31/12/2026. Trạng thái: build OK (net8, net10, E2E), CoreTests 6150 đạt / 0 sai, `dist` đã đóng gói.
+Cập nhật: 31/12/2026. Trạng thái: build OK (net8, net10, E2E), CoreTests 6797 đạt / 0 sai. `dist` mới gồm tới mục 7, **chưa đóng gói mục 8**.
 **Chưa chạy thử trong AutoCAD** các phần ghi "chưa thử" dưới đây.
 
 ## Đã xong
@@ -21,6 +21,14 @@ Cập nhật: 31/12/2026. Trạng thái: build OK (net8, net10, E2E), CoreTests 
    - Đoạn cấp k dựng đúng cấp đã duyệt, không cảnh báo khi ΔH không khớp (người dùng chốt).
      Đáy bù vênh vẫn là `EG_Surface`. Mặt cũ cao hơn đáy lớp nguyên dày thì cào bóc.
    - Mép thuộc đoạn bù vênh: không dựng lề, taluy (giống Chạy mới khi đường cũ = đường mới).
+7. **Sửa shape bị xoắn hình nơ** (người dùng gửi ảnh corridor, Chạy BIM cấp 1 | cấp 2, mảng `HHBR_BuVenh`): Civil 3D nối đỉnh
+   shape theo chiều lưu của link đầu tiên; cạnh dùng chung với lớp vẽ trước bị ngược chiều nên shape xoắn (cả `BTN_Mong`,
+   cả Chạy mới). `SectionGraph.StartForward` xoay danh sách để link đầu luôn thuận chiều; CoreTests mục 17 kiểm.
+   Người dùng đã rebuild corridor thật và xác nhận mảng bù vênh cấp 2 tô kín (31/12/2026).
+8. **Tách lề đất, taluy** (người dùng yêu cầu 31/12/2026, để nối subassembly lề / taluy riêng): tham số `Co_LeTaluy`
+   (`SectionSpec.Verge`), mặc định Không = dừng thẳng đứng ở mép mặt đường; Có = dựng như trước.
+   Điểm nối là `ETW`, luôn là điểm thứ 2 của mọi mặt cắt (`SectionBuilder.Pavement`; CoreTests mục 18 kiểm) - không chèn mark
+   nào trước nó. **Chưa thử trong AutoCAD** (nối sub riêng, rebuild corridor cũ).
 
 ## Quy tắc chia đoạn Chạy BIM (đã giải thích cho người dùng)
 - Loại chọn ở ranh nào áp cho **đoạn phía trong ranh đó**: từ ranh liền trước (hoặc từ tim) tới ranh đó.
@@ -42,7 +50,7 @@ Cập nhật: 31/12/2026. Trạng thái: build OK (net8, net10, E2E), CoreTests 
      thử và gửi thông báo lỗi nếu còn.
    - Bảng cấp tự định nghĩa, đổi mã vật liệu, toàn bộ Chạy BIM.
    - Target cao độ `CaoDoMep` chưa có trong bài thử E2E (E2E chỉ thử `Ranh_01` bằng offset alignment).
-3. Có thể làm: lề / taluy khi mép thuộc đoạn bù vênh (nếu người dùng cần); đọc cấp từ tên / layer của đường target
+3. Có thể làm: đọc cấp từ tên / layer của đường target
    (API có `WidthOffsetTarget.TargetId`).
 4. `docs/mat-cat-mau.png` là ảnh cũ (trước bảng cấp), README / MO-TA còn dùng làm ảnh đầu trang - nên thay.
 

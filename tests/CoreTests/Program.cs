@@ -14,7 +14,7 @@ void Near(string what, double got, double want, double tol = 1e-6)
 void True(string what, bool ok) { if (ok) pass++; else { fail++; Console.WriteLine("SAI  " + what); } }
 
 // Các bài thử dưới đây giữ BTN mặt 5 cm (bed = -0.12) để số liệu đối chiếu đơn giản
-SectionSpec Flat() => new() { Slope = 0, WOld = 4, WNew = 4, HBtnMat = .05 };
+SectionSpec Flat() => new() { Slope = 0, WOld = 4, WNew = 4, HBtnMat = .05, Verge = true };
 Pwl EgDepth(params (double x, double d)[] p) => new(p.Select(q => new Pt(q.x, -0.12 - q.d)));  // d = chiều dày bù vênh, bed = -0.12
 string[] LevelCodes = { "BTN_BuVenh", "HHBR_TangCuong", "HHBR_BuVenh", "CPDD_L1_TangCuong", "CPDD_L1_BuVenh", "CPDD_L2_TangCuong", "CPDD_L2_BuVenh" };
 void Areas(string what, SectionResult res, params (string Code, double A)[] want)
@@ -100,13 +100,13 @@ r = SectionBuilder.Build(sp, EgDepth((0, .01), (40, .01)));
 Near("cào thêm 2cm", r.Area("CaoBoc"), 4 * .02); Near("BTN đủ 3cm", r.Area("BTN_BuVenh"), 4 * .03);
 
 // 8. Cạp trên nền đào phẳng (EG = +0.5): kết cấu + đào
-sp = new SectionSpec { Slope = 0, WOld = 3.5, WNew = 5.5, HBtnMat = .05 };
+sp = new SectionSpec { Slope = 0, WOld = 3.5, WNew = 5.5, HBtnMat = .05, Verge = true };
 r = SectionBuilder.Build(sp, new Pwl((0, -.12), (3.5, -.12), (3.5, .5), (40, .5)));
 Near("CPĐD L1", r.Area("CPDD_L1_CapMoRong"), 2 * .18); Near("CPĐD L2", r.Area("CPDD_L2_CapMoRong"), 2 * .30); Near("K98", r.Area("K98_CapMoRong"), 2 * .30);
 Near("đào = hộp + mái 1:1", r.Area("DaoNen"), 2 * (.5 + .12 + .78) + .5 * .5 / 2); Near("đào: không đắp", r.Area("DapNen_K95"), 0);
 
 // 9. Nền đắp trên mái 1:1.5 của đường cũ; đánh cấp 1 m
-sp = new SectionSpec { Slope = 0, WOld = 3.5, WNew = 5.5, HBtnMat = .05 };
+sp = new SectionSpec { Slope = 0, WOld = 3.5, WNew = 5.5, HBtnMat = .05, Verge = true };
 var egFill = new Pwl((0, -.12), (3.5, -.12), (3.5 + 4.5, -3.12), (40, -3.12));
 r = SectionBuilder.Build(sp, egFill);
 var noBench = sp.Clone(); noBench.BenchWidth = 0; var r0 = SectionBuilder.Build(noBench, egFill);
@@ -124,14 +124,14 @@ foreach (var b in r.Shapes.Where(s => s.Code == "DanhCap"))
     True("bậc cao <= 0.4 m", b.Points.Max(p => p.Y) - b.Points.Min(p => p.Y) <= .4 + 1e-6);
 
 // 11. Vát khuôn 1:1 phía đường cũ, vẫn khớp khối lượng hộp trừ nêm
-sp = new SectionSpec { Slope = 0, WOld = 3.5, WNew = 5.5, BoxBatter = 1, HBtnMat = .05 };
+sp = new SectionSpec { Slope = 0, WOld = 3.5, WNew = 5.5, BoxBatter = 1, HBtnMat = .05, Verge = true };
 r = SectionBuilder.Build(sp, new Pwl((0, -.12), (40, -.12)));
 Near("kết cấu vát", r.Area("CPDD_L1_CapMoRong") + r.Area("CPDD_L2_CapMoRong") + r.Area("K98_CapMoRong"), 2 * .78 - .78 * .78 / 2);
 
 // 12. EG thiếu / taluy không bắt được
 True("EG null có cảnh báo", SectionBuilder.Build(Flat(), null).Warnings.Count == 1);
 True("EG ngắn có cảnh báo", SectionBuilder.Build(new SectionSpec(), new Pwl((0, 0), (4, 0))).Warnings.Count == 1);
-True("taluy hụt có cảnh báo", SectionBuilder.Build(new SectionSpec(), new Pwl((0, -5), (6, -5))).Warnings.Count == 1);
+True("taluy hụt có cảnh báo", SectionBuilder.Build(new SectionSpec { Verge = true }, new Pwl((0, -5), (6, -5))).Warnings.Count == 1);
 
 // 13. Ngẫu nhiên: bảo toàn diện tích và mọi shape là vòng kín
 var rnd = new Random(7);
@@ -139,6 +139,7 @@ for (int k = 0; k < 3000; k++)
 {
     var s = new SectionSpec
     {
+        Verge = k % 7 != 0,
         Slope = -.04 + .08 * rnd.NextDouble(), WOld = 2 + 3 * rnd.NextDouble(), HBtnMat = .05, BoxBatter = k % 3 == 0 ? rnd.NextDouble() : 0,
         ShoulderWidth = k % 2 * rnd.NextDouble(), MillForMinThickness = k % 5 == 0, BenchHeight = k % 4 == 0 ? .5 : 0
     };
@@ -152,10 +153,12 @@ for (int k = 0; k < 3000; k++)
     double net = Pwl.Sub(bed.Slice(0, s.WOld), eg.Slice(0, s.WOld)).Points.Zip(Pwl.Sub(bed.Slice(0, s.WOld), eg.Slice(0, s.WOld)).Points.Skip(1), (a, b) => (b.X - a.X) * (a.Y + b.Y) / 2).Sum();
     Near($"#{k} bù - cào", LevelCodes.Sum(q.Area) - q.Area("CaoBoc"), net, 2e-3);
     var toe = q.Marks.FirstOrDefault(m => m.Code == "Daylight");
-    if (toe.Code != null)
+    if (!s.Verge) True($"#{k} tắt lề: không ra ngoài mép", toe.Code == null && q.Shapes.SelectMany(z => z.Points).All(p => p.X <= s.WNew + 1e-6));
+    if (toe.Code != null || !s.Verge)
     {
+        double xe = s.Verge ? toe.Point.X : s.WNew;
         var fg = q.Lines.Where(l => l.Codes.Contains("FG")).SelectMany(l => l.Points).OrderBy(p => p.X).ToList();
-        var f = Pwl.Sub(new Pwl(fg).Slice(s.WOld, toe.Point.X), eg.Slice(s.WOld, toe.Point.X)).Points;
+        var f = Pwl.Sub(new Pwl(fg).Slice(s.WOld, xe), eg.Slice(s.WOld, xe)).Points;
         double tot = f.Zip(f.Skip(1), (a, b) => (b.X - a.X) * (a.Y + b.Y) / 2).Sum();
         double str = new[] { "CPDD_L1_CapMoRong", "CPDD_L2_CapMoRong", "K98_CapMoRong", "DapNen_K95" }.Sum(q.Area) + (s.WNew - s.WOld) * .12;
         // với mái vát khuôn, mặt nền tại mép cũ có thể thấp hơn bed (khe nêm nằm trong đất cũ) nên vẫn cân bằng
@@ -222,6 +225,55 @@ foreach (var (seg, depth) in new[] { (new[] { (0.0, 2.0, 1), (2.0, 3.0, 0), (3.0
     var gq = new SectionGraph(q);
     foreach (var (code, es) in gq.Shapes)
         if (!es.SelectMany(e => new[] { gq.Edges[e].A, gq.Edges[e].B }).GroupBy(n => n).All(d => d.Count() % 2 == 0)) True($"BIM {code} kín", false);
+}
+
+// 17. Chiều link: nối đỉnh như Civil 3D (link đầu theo chiều lưu, các link sau nối tiếp) phải ra đúng đa giác, không xoắn
+void Winding(string what, SectionResult q)
+{
+    var gq = new SectionGraph(q);
+    Near($"{what}: đủ shape", gq.Shapes.Count, q.Shapes.Count);
+    for (int i = 0; i < Math.Min(gq.Shapes.Count, q.Shapes.Count); i++)
+    {
+        var (code, es) = gq.Shapes[i];
+        var e0 = gq.Edges[es[0]];
+        var v = new List<int> { e0.A, e0.B };
+        bool chain = true;
+        foreach (int e in es.Skip(1))
+        {
+            var (a, b) = (gq.Edges[e].A, gq.Edges[e].B);
+            if (a != v[^1] && b != v[^1]) { chain = false; break; }
+            v.Add(a == v[^1] ? b : a);
+        }
+        True($"{what}: {code} link đầu thuận chiều, khép kín", chain && v[^1] == v[0]);
+        if (chain) Near($"{what}: {code} diện tích theo link", Math.Abs(Region.SignedArea(v.Skip(1).Select(k => gq.Nodes[k].P).ToList())), q.Shapes[i].Area, 1e-2);
+    }
+}
+var egKink = new Pwl((0, -.55), (11, -.5), (13.5, -.51), (14.2, -.8), (21.3, -1.55), (60, -1.6));
+Winding("BIM cấp 1 | cấp 2", SectionBuilder.BuildBim(new SectionSpec { Bim = true, WNew = 21.3, Slope = 0 },
+    new List<BimSegment> { new(0, 11, 1), new(11, 21.3, 2) }, egKink));
+Winding("BIM 4 cấp + cạp", Bim(5, .5, (0, 1, 1), (1, 2, 3), (2, 3, 2), (3, 4, 4), (4, 5, 0)));
+foreach (double dip in new[] { -.05, .05, .2, .3, .6 })
+    Winding($"Chạy mới {dip}", SectionBuilder.Build(new SectionSpec { ShoulderWidth = 1, Verge = true }, new Pwl((0, -.13 - dip), (3.5, -.25), (8, -3.2), (45, -3.4))));
+
+// 18. Tắt lề + taluy (mặc định): dừng ở mép mặt đường, phần trong mép giữ nguyên; ETW luôn là điểm thứ 2 để nối sub riêng
+{
+    var on = new SectionSpec { Slope = 0, WOld = 3.5, WNew = 5.5, HBtnMat = .05, Verge = true, ShoulderWidth = 1 };
+    var off = on.Clone(); off.Verge = false;
+    var ra = SectionBuilder.Build(on, egFill); var rb = SectionBuilder.Build(off, egFill);
+    True("mặc định tắt lề + taluy", !new SectionSpec().Verge);
+    True("bật: có lề, taluy", ra.Lines.Any(l => l.Codes.Contains("LeDat")) && ra.Lines.Any(l => l.Codes.Contains("TaluyDap")));
+    True("tắt: không lề, taluy, cảnh báo", !rb.Lines.Any(l => l.Codes.Contains("LeDat") || l.Codes.Contains("TaluyDap") || l.Codes.Contains("TaluyDao")) && rb.Warnings.Count == 0);
+    foreach (var c in new[] { "BTN_Mat", "BTN_Mong", "BTN_BuVenh", "CPDD_L1_CapMoRong", "CPDD_L2_CapMoRong", "K98_CapMoRong" }) Near("tắt lề: giữ nguyên " + c, rb.Area(c), ra.Area(c));
+    True("tắt: vẫn đắp nền + đánh cấp dưới cạp", rb.Area("DapNen_K95") > 0 && rb.Area("DanhCap") > 0);
+    off.FillRun = 0; True("tắt: không kiểm mái taluy", off.Validate() == null); on.CutRun = 0; True("bật: kiểm mái taluy", on.Validate() != null);
+    off.FillRun = 1.5;
+    var bimSegs = new List<BimSegment> { new(0, 2, 1), new(2, 5.5, 3) };
+    var bimNew = new List<BimSegment> { new(0, 1, 1), new(1, 2, 2), new(2, 5.5, 0) };
+    foreach (var (what, q) in new[] { ("bật", ra), ("tắt", rb), ("thiếu EG", SectionBuilder.Build(off, null)), ("BIM cấp", SectionBuilder.BuildBim(off, bimSegs, egFill)), ("BIM cạp", SectionBuilder.BuildBim(off, bimNew, egFill)) })
+    {
+        var n = new SectionGraph(q).Nodes;
+        True($"ETW là điểm thứ 2 ({what})", n[0].Codes.Contains("Crown") && n[1].Codes.Contains("ETW") && Math.Abs(n[1].P.X - 5.5) < 1e-9);
+    }
 }
 
 // 15. Đóng gói:  dotnet run --project tests/CoreTests -- pack <dll> <pkt> <icon>

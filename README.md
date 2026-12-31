@@ -40,7 +40,7 @@ trắc ngang: plugin **không tự chọn cấp theo ΔH** mà dựng đúng c�
 
 ![Mặt cắt Chạy BIM: cấp 1 → cấp 3 → cấp 2 → cạp](docs/mat-cat-bim.png)
 
-- Khai báo như Chạy mới: BTN lớp mặt / móng, vật liệu, các cấp, kết cấu cạp mở rộng, lề, taluy, đánh cấp.
+- Khai báo như Chạy mới: BTN lớp mặt / móng, vật liệu, các cấp, kết cấu cạp mở rộng, đánh cấp (lề, taluy nếu bật).
 - **Mép mặt đường**: target `NewRoadEdge` (bề rộng; không gán thì `DefaultWidth`) và `CaoDoMep` (target cao độ: feature line,
   3D polyline hoặc profile; không gán thì dùng `Slope`). Mặt đường dốc đều từ cao độ tim (đường đỏ) tới cao độ mép.
 - **10 ranh cấp**: target `Ranh_01` … `Ranh_10` (bề rộng), không gán thì dùng số `Ranh_XX_Rong` (0 = không dùng).
@@ -52,10 +52,54 @@ trắc ngang: plugin **không tự chọn cấp theo ΔH** mà dựng đúng c�
   Thứ tự lấy theo khoảng cách thực tại từng cọc; ranh mất ở cọc nào thì đoạn của nó nhập vào đoạn kế tiếp phía ngoài.
 - Đoạn cấp k: dựng các lớp nguyên dày của cấp k dưới 2 lớp thảm, rồi lớp bù vênh của cấp k xuống mặt đường cũ (`EG_Surface`).
   Chỗ mặt cũ cao hơn đáy lớp nguyên dày thì cào bóc. Ranh giữa hai đoạn là đường đứng (điểm code `RanhCap`).
-- Đoạn làm mới: kết cấu cạp (CPĐD loại 1, loại 2, K98), dưới là đắp K95 / đào nền, đánh cấp. Nằm ngoài cùng thì có thêm lề + taluy;
+- Đoạn làm mới: kết cấu cạp (CPĐD loại 1, loại 2, K98), dưới là đắp K95 / đào nền, đánh cấp. Nằm ngoài cùng và `Co_LeTaluy = Có` thì có thêm lề + taluy;
   mép thuộc đoạn bù vênh thì không dựng lề, taluy (giống Chạy mới khi đường cũ rộng bằng đường mới).
 - `OldRoadEdge` / `DefaultOldWidth` không dùng ở Chạy BIM.
 - Xóa hoặc đổi thứ tự cấp trong cửa sổ thì loại của các ranh đi theo cấp đó; ranh trỏ vào cấp đã xóa báo "chưa chọn loại đoạn".
+
+### Ví dụ: chỉ bù vênh cấp 1 trên toàn bề rộng bên trái
+
+Không cần ranh nào: cả đoạn từ tim tới mép là một đoạn, loại của nó lấy theo dòng *Tới mép mặt đường*.
+
+1. `BVM_CHEN` → `Trai` → chọn Assembly (bỏ qua nếu đã có subassembly trái).
+2. `BVM_CAUHINH` → bấm vào **subassembly bên trái**, không bấm vào Assembly (bấm Assembly thì khi lưu ghi cho cả hai bên).
+3. Mở tab **Chạy BIM** và nhập:
+
+   | Ô | Giá trị |
+   |---|---|
+   | Bề rộng nửa đường mới | bề rộng từ tim tới mép trái (dùng khi không gán `NewRoadEdge`) |
+   | Dốc ngang mặt đường | ví dụ `-0.02` (dùng khi không gán `CaoDoMep`) |
+   | Ranh 1 … Ranh 10 | nên để `0` hết cho gọn. Ranh 1 mặc định là `3.5`, loại Cấp 1: giữ nguyên vẫn ra cùng kết quả vì hai đoạn cùng loại được gộp |
+   | Tới mép mặt đường | **1. Cấp 1** (mặc định là *Làm mới*, phải đổi) |
+
+4. Bấm **Lưu** khi tab Chạy BIM đang mở (tab đang mở là chế độ được lưu).
+5. Trong *Set All Targets* của corridor, ở subassembly trái: gán `EG_Surface` (bắt buộc); `NewRoadEdge` = mép trái và
+   `CaoDoMep` = cao độ mép trái nếu có. Để trống `Ranh_01` … `Ranh_10`: target đã gán được ưu tiên hơn số `0`. Rebuild.
+
+Kết quả bên trái: `BTN_Mat`, `BTN_Mong`, `BTN_BuVenh` từ đáy thảm xuống mặt đường cũ, và `CaoBoc` ở chỗ mặt cũ cao hơn đáy thảm.
+Không có cạp, lề, taluy. Lưu ý:
+
+- Cấp 1 bị ép trên cả bề rộng nên BTN bù vênh dày theo thực tế, kể cả khi ΔH vượt 10 cm, và không có cảnh báo.
+- Mép trái không nên vượt mép nhựa cũ: phần vượt ra cũng được bù vênh BTN xuống mặt đất tự nhiên. Có mở rộng thì đặt
+  Ranh 1 = mép đường cũ, loại Cấp 1, và *Tới mép mặt đường* = Làm mới.
+
+## Lề đất và taluy: nối subassembly riêng
+
+Mặc định (`Co_LeTaluy = Không`) subassembly dừng ở mép mặt đường, không dựng lề đất và taluy. Bù vênh, cạp mở rộng, đắp / đào nền
+và đánh cấp trong phạm vi mặt đường vẫn dựng như thường, cạnh ngoài là đường thẳng đứng tại mép.
+
+1. Chèn subassembly bù vênh bằng `BVM_CHEN`.
+2. Chọn subassembly lề / taluy của bạn trong Tool Palettes, đặt `Side` cùng phía, rồi bấm vào điểm **`ETW`** (mép mặt đường,
+   đỉnh lớp BTN mặt) của subassembly bù vênh. Chỉ nối vào `ETW`: điểm này có số thứ tự cố định ở mọi cọc, các điểm khác thì không.
+3. Gán target cho subassembly lề / taluy riêng (bề mặt tự nhiên…) trong *Set All Targets*. Sub nối theo mép thực tại từng cọc,
+   kể cả khi mép lấy từ `NewRoadEdge`, `CaoDoMep`, và nối được cả khi mép thuộc đoạn bù vênh.
+
+Khối lượng ngoài mép mặt đường (đắp lề, đắp / đào trong phạm vi taluy, đánh cấp dưới mái đắp) khi đó do subassembly riêng tính;
+`DapNen_K95`, `DaoNen`, `DanhCap` ở đây chỉ gồm phần trong mép.
+
+Muốn dựng lề + taluy ngay trong subassembly này như trước: tích *Dựng lề đất + taluy* trong `BVM_CAUHINH` (`Co_LeTaluy = Có`);
+các ô `B_Le`, `Slope_Le`, `Mai_TaluyDap`, `Mai_TaluyDao`, `SearchWidth` chỉ có tác dụng khi đó. Khi đã bật thì không nối thêm sub taluy.
+Subassembly chèn bằng bản cũ chưa có tham số này nên được coi là Không: rebuild sẽ mất lề, taluy cho tới khi bật lại.
 
 ## Quy tắc dựng hình
 

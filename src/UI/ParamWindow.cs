@@ -471,7 +471,8 @@ namespace BuVenhMoRong.UI
                 if (!_boxes.TryGetValue(p.Name, out var tb)) continue;
                 bool ok = Num.TryParse(tb.Text, out double v);
                 tb.Background = ok ? Brushes.White : BadBack;
-                if (ok) p.Set(s, v); else bad.Add(p.Display);
+                if (ok) p.Set(s, v);
+                else if (tb.IsEnabled) bad.Add(p.Display);
             }
             s.Levels = ReadLevels(bad);
             ReadBim(s, bad);
@@ -481,6 +482,8 @@ namespace BuVenhMoRong.UI
         private void Refresh()
         {
             if (_filling) return;
+            bool verge = _checks[ParamCatalog.VergeParam].IsChecked == true;
+            foreach (string n in ParamCatalog.VergeNames) _boxes[n].IsEnabled = verge;
             var bad = new List<string>();
             var s = Read(bad);
             ShowTierRanges(s.Levels);

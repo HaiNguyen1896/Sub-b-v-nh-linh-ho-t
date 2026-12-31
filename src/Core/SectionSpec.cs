@@ -17,6 +17,8 @@ namespace BuVenhMoRong.Core
         public bool Bim = false;
         public BimLayout Layout = BimLayout.Default();
         public double HL1 = 0.18, HL2 = 0.30, HK98 = 0.30, BoxBatter = 0.0;
+        /// <summary>Dựng lề đất + taluy trong subassembly này. Mặc định tắt: dừng ở mép mặt đường (điểm ETW) để nối subassembly lề / taluy riêng.</summary>
+        public bool Verge = false;
         public double ShoulderWidth = 0.0, ShoulderSlope = -0.04;
         public double FillRun = 1.5, CutRun = 1.0;
         public double BenchWidth = 1.0, BenchHeight = 0.0, BenchMinSlope = 0.20;
@@ -32,14 +34,14 @@ namespace BuVenhMoRong.Core
 
         public string Validate()
         {
-            var errs = ParamCatalog.All.Where(p => p.NonNegative && p.Get(this) < 0)
+            var errs = ParamCatalog.All.Where(p => p.NonNegative && p.Get(this) < 0 && (Verge || !ParamCatalog.VergeNames.Contains(p.Name)))
                 .Select(p => p.Name + " không được âm").ToList();
             if (WNew <= 0) errs.Add("DefaultWidth phải lớn hơn 0");
             var lv = (Levels ?? LevelingTable.Default()).Validate();
             if (lv != null) errs.Add(lv);
             else if (MillForMinThickness && Levels.Tiers.Count > 1 && HBtnMin > LevelingTable.Start(Levels.Tiers[1]))
                 errs.Add("H_BTN_BuVenh_Min lớn hơn ngưỡng của cấp 2");
-            if (FillRun <= 0 || CutRun <= 0) errs.Add("Mái taluy đào/đắp phải lớn hơn 0");
+            if (Verge && (FillRun <= 0 || CutRun <= 0)) errs.Add("Mái taluy đào/đắp phải lớn hơn 0");
             if (Bim && lv == null) { var bl = (Layout ?? BimLayout.Default()).Validate(Levels); if (bl != null) errs.Add(bl); }
             return errs.Count == 0 ? null : string.Join("; ", errs);
         }
@@ -76,6 +78,7 @@ namespace BuVenhMoRong.Core
             D("H_CPDD_L2_New", "Cạp: CPĐD loại 2", "0 = bỏ lớp", s => s.HL2, (s, v) => s.HL2 = v),
             D("H_K98_New", "Cạp: đất K98", "0 = bỏ lớp", s => s.HK98, (s, v) => s.HK98 = v),
             D("Mai_VatKhuon", "Vát mép khuôn (ngang:đứng)", "Mái vát tại mép đường cũ khi đào khuôn; 0 = thẳng đứng", s => s.BoxBatter, (s, v) => s.BoxBatter = v, ParamKind.SlopeRatio),
+            D(VergeParam, "Dựng lề đất + taluy", "Không: dừng ở mép mặt đường, nối subassembly lề / taluy riêng vào điểm ETW. Có: dựng lề + taluy ngay trong subassembly này", s => s.Verge ? 1 : 0, (s, v) => s.Verge = v != 0, ParamKind.YesNo),
             D("B_Le", "Bề rộng lề đất", "0 = taluy bắt đầu ngay tại mép mặt đường mới", s => s.ShoulderWidth, (s, v) => s.ShoulderWidth = v),
             D("Slope_Le", "Dốc ngang lề đất", "Âm = dốc ra ngoài", s => s.ShoulderSlope, (s, v) => s.ShoulderSlope = v, ParamKind.Grade, nonNeg: false),
             D("Mai_TaluyDap", "Taluy đắp (ngang:đứng)", "1.5 = 1:1.5", s => s.FillRun, (s, v) => s.FillRun = v, ParamKind.SlopeRatio),
@@ -104,7 +107,10 @@ namespace BuVenhMoRong.Core
                 s => s.Layout.KindEdge, (s, v) => s.Layout.KindEdge = (int)Math.Round(v), ParamKind.Integer);
         }
 
-        public const string BimModeParam = "CheDo_BIM";
+        public const string BimModeParam = "CheDo_BIM", VergeParam = "Co_LeTaluy";
+
+        /// <summary>Tham số chỉ có tác dụng khi dựng lề + taluy (Co_LeTaluy = Có).</summary>
+        public static readonly IReadOnlyList<string> VergeNames = new[] { "B_Le", "Slope_Le", "Mai_TaluyDap", "Mai_TaluyDao", "SearchWidth" };
 
         /// <summary>Tham số chỉ hiện ở tab "Chạy BIM" (không nằm trong Groups).</summary>
         public static readonly IReadOnlyList<string> BimNames = BimDefs().Select(p => p.Name).ToList();
@@ -119,7 +125,7 @@ namespace BuVenhMoRong.Core
             ("Mặt đường", new[] { "DefaultOldWidth", "DefaultWidth", "Slope", "H_BTN_Mat", "H_BTN_Mong" }),
             ("Bù vênh", new[] { "H_BTN_BuVenh_Min", "CaoTaoNham" }),
             ("Cạp mở rộng", new[] { "H_CPDD_L1_New", "H_CPDD_L2_New", "H_K98_New", "Mai_VatKhuon" }),
-            ("Lề và taluy", new[] { "B_Le", "Slope_Le", "Mai_TaluyDap", "Mai_TaluyDao" }),
+            ("Lề và taluy", new[] { VergeParam, "B_Le", "Slope_Le", "Mai_TaluyDap", "Mai_TaluyDao" }),
             ("Đánh cấp", new[] { "BenchingWidth", "BenchingHeight", "BenchingMinSlope" }),
             ("Dò địa hình", new[] { "SearchWidth", "StepScan" }),
         };

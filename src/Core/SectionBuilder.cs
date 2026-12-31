@@ -96,6 +96,7 @@ namespace BuVenhMoRong.Core
             Add(r, ShapeCodes.BtnMat, top, bottomMat, 0, wNew);
             Add(r, ShapeCodes.BtnMong, bottomMat, bed, 0, wNew);
             r.Lines.Add((new[] { "Top", "FG" }, top.Points));
+            // Crown, ETW phải là 2 điểm đầu tiên ở mọi mặt cắt: Civil 3D nhớ điểm nối của subassembly lề / taluy theo số thứ tự.
             r.Marks.Add(("Crown", new Pt(0, 0)));
             r.Marks.Add(("ETW", new Pt(wNew, top.Left(wNew))));
             if (eg == null || eg.MinX > 1e-3 || eg.MaxX < wNew - 1e-3)
@@ -178,8 +179,9 @@ namespace BuVenhMoRong.Core
             return new Pwl(pts);
         }
 
-        // ---- Vùng cạp / làm mới [wOld, wNew]: kết cấu mới, đắp / đào nền, đánh cấp; đoạn ngoài cùng (last) có thêm lề + taluy.
-        // batter: có mái vát khuôn tựa vào đường cũ ở mép trong. Trả về mặt nền thi công (tới chân taluy nếu last). ----
+        // ---- Vùng cạp / làm mới [wOld, wNew]: kết cấu mới, đắp / đào nền, đánh cấp; đoạn ngoài cùng (last) có thêm lề + taluy
+        // khi bật s.Verge, không thì dừng thẳng đứng ở mép mặt đường.
+        // batter: có mái vát khuôn tựa vào đường cũ ở mép trong. Trả về mặt nền thi công (tới chân taluy nếu có). ----
         private static Pwl BuildWidening(SectionResult r, SectionSpec s, Pwl top, Pwl bed, Pwl eg,
             double wOld, double wNew, double yOldEdge, bool batter, bool last)
         {
@@ -210,7 +212,7 @@ namespace BuVenhMoRong.Core
             r.Lines.Add((new[] { "DayKhuon" }, upper.Points));
 
             var u = upper;
-            if (last)
+            if (last && s.Verge)
             {
                 // Lề + taluy
                 double yEdge = top.Left(wNew);
@@ -348,14 +350,26 @@ namespace BuVenhMoRong.Core
             foreach (var s in r.Shapes)
             {
                 var n = s.Points.Select(NodeAt).ToList();
-                var es = new List<int>();
+                var es = new List<(int E, bool Forward)>();
                 for (int i = 0; i < n.Count; i++)
                 {
-                    int e = EdgeOf(n[i], n[(i + 1) % n.Count]);
-                    if (e >= 0) es.Add(e);
+                    int a = n[i], e = EdgeOf(a, n[(i + 1) % n.Count]);
+                    if (e >= 0) es.Add((e, Edges[e].A == a));
                 }
-                if (es.Count >= 3) Shapes.Add((s.Code, es.ToArray()));
+                if (es.Count >= 3) Shapes.Add((s.Code, StartForward(es)));
             }
+        }
+
+        /// <summary>
+        /// Civil 3D nối đỉnh shape theo chiều lưu của link đầu tiên. Cạnh dùng chung với lớp vẽ trước có thể ngược
+        /// chiều đi vòng, đứng đầu thì shape bị xoắn: xoay danh sách để bắt đầu từ cạnh thuận chiều.
+        /// Mọi cạnh đều ngược thì đi vòng theo chiều kia.
+        /// </summary>
+        private static int[] StartForward(List<(int E, bool Forward)> es)
+        {
+            int k = es.FindIndex(q => q.Forward);
+            var ids = es.Select(q => q.E);
+            return (k < 0 ? ids.Reverse() : ids.Skip(k).Concat(ids.Take(k))).ToArray();
         }
 
         private int NodeAt(Pt p)

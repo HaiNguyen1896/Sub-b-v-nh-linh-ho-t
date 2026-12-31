@@ -87,7 +87,7 @@ namespace BuVenhMoRong.Civil
                 {
                     var surface = (Autodesk.Civil.DatabaseServices.Surface)tm.GetObject(egId, OpenMode.ForRead);
                     eg = EgSampler.Sample(cs, surface, align, station, off0, z0, flip,
-                        spec.WNew, spec.ShoulderWidth + spec.SearchWidth, spec.StepScan);
+                        spec.WNew, spec.Verge ? spec.ShoulderWidth + spec.SearchWidth : 1.0, spec.StepScan);
                 }
             }
 

@@ -110,7 +110,7 @@ namespace CivilE2E
             Compare(db, corId, "mặc định", new SectionSpec());
 
             // Ghi thông số như BVM_CAUHINH rồi rebuild
-            var edited = new SectionSpec { HL1 = 0.15 };
+            var edited = new SectionSpec { HL1 = 0.15, Verge = true, ShoulderWidth = 0.5 };   // bật lề + taluy (mặc định tắt)
             edited.Levels.Tiers.RemoveAt(1);                 // bỏ cấp bù vênh HHBR
             edited.Levels.Tiers[1].Layers[0].H = 0.08;       // HHBR nguyên dày 8 cm
             using (Application.DocumentManager.MdiActiveDocument.LockDocument())

@@ -18,7 +18,7 @@ namespace BuVenhMoRong.Core
         private const string StockSubassemblyTool = "{7F55AAC0-0256-48D7-BFA5-914702663FDE}";
         public const string ClassName = "BuVenhMoRong.Civil.LevelingWideningSubassembly";
         public const string ToolName = "Bù vênh + Cạp mở rộng";
-        private const string Desc = "Tự chọn cấp kết cấu bù vênh theo chiều dày trên đường cũ (hoặc Chạy BIM: theo ranh cấp đã duyệt) và dựng kết cấu cạp mở rộng, taluy, đánh cấp.";
+        private const string Desc = "Tự chọn cấp kết cấu bù vênh theo chiều dày trên đường cũ (hoặc Chạy BIM: theo ranh cấp đã duyệt) và dựng kết cấu cạp mở rộng, đánh cấp; lề + taluy tùy chọn.";
 
         public const string CategoryId = "{3C8B5E21-9A47-4D06-B2F1-6E0A7C94D358}";
 

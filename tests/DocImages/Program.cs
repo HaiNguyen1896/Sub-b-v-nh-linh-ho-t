@@ -17,7 +17,7 @@ internal static class Program
         Directory.CreateDirectory(dir);
         Save(new WedgeDiagram(), new SectionSpec(), Path.Combine(dir, "nem-bu-venh.png"), 330);
         Save(new WedgeDiagram(), new SectionSpec { MillForMinThickness = true }, Path.Combine(dir, "nem-bu-venh-cao-nham.png"), 330);
-        Save(new SectionDiagram(), new SectionSpec { ShoulderWidth = 0.5 }, Path.Combine(dir, "mat-cat-assembly.png"), 420);
+        Save(new SectionDiagram(), new SectionSpec(), Path.Combine(dir, "mat-cat-assembly.png"), 420);
         Save(new SectionDiagram(), BimSample(), Path.Combine(dir, "mat-cat-bim.png"), 420);
         return 0;
     }
@@ -26,7 +26,7 @@ internal static class Program
     /// <summary>Mẫu Chạy BIM: cấp 1 -> cấp 3 -> cấp 2 -> cạp mở rộng.</summary>
     private static SectionSpec BimSample()
     {
-        var s = new SectionSpec { ShoulderWidth = 0.5, Bim = true };
+        var s = new SectionSpec { Bim = true };
         (s.Layout.X[0], s.Layout.Kind[0]) = (1.5, 1);
         (s.Layout.X[1], s.Layout.Kind[1]) = (2.5, 3);
         (s.Layout.X[2], s.Layout.Kind[2]) = (3.5, 2);
@@ -36,7 +36,7 @@ internal static class Program
 
     private static void ShotWindow(string path, bool bim)
     {
-        var win = new ParamWindow(bim ? BimSample() : new SectionSpec { ShoulderWidth = 0.5 }, "Sửa 2 subassembly: 'BuVenhMoRong - Phải', 'BuVenhMoRong - Trái'.")
+        var win = new ParamWindow(bim ? BimSample() : new SectionSpec(), "Sửa 2 subassembly: 'BuVenhMoRong - Phải', 'BuVenhMoRong - Trái'.")
         { WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, Width = 1100, Height = bim ? 1900 : 860 };
         win.Show();
         win.UpdateLayout();

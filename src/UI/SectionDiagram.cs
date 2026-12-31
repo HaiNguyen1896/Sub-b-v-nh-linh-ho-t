@@ -54,6 +54,7 @@ namespace BuVenhMoRong.UI
             if (bad != null) { Message(dc, Text, bad, w, h); return; }
 
             var s = _spec.Clone();
+            if (!s.Verge) s.ShoulderWidth = 0;   // không dựng lề, taluy: hình dừng ở mép mặt đường
             List<BimSegment> bim = null;
             if (s.Bim)
             {
